@@ -18,11 +18,6 @@ def main():
 
     val_datagen = ImageDataGenerator(rescale=1.0 / 255)
 
-    print("Generating Data Streams...")
-    print(f"Root Path: {ROOT_DIR}")
-    TRAIN_DIR = ROOT_DIR / 'dataset' / 'train'
-    VAL_DIR = ROOT_DIR / 'dataset' / 'validation'
-
     print(f"Train Dir: {TRAIN_DIR} Validation Dir: {VAL_DIR}")
 
     train_data = train_datagen.flow_from_directory(
