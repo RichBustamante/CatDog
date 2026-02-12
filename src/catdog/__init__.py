@@ -1,0 +1,1 @@
+from catdog.version import __version__
