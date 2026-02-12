@@ -8,4 +8,4 @@ UPLOAD_FOLDER = ROOT_DIR / 'src' / 'catdog' / 'scripts' / 'static' / 'uploads'
 IMG_SIZE = (224, 224)
 BATCH_SIZE = 32
 EPOCHS = 10
-MODEL_PATH = "cat_dog_model.keras"
+MODEL_PATH = ROOT_DIR / 'models' / "cat_dog_model.keras"
