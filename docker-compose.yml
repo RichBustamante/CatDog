@@ -1,0 +1,15 @@
+services:
+  web:
+    build: .
+    container_name: catdog-web
+    command: web
+    restart: unless-stopped
+
+    ports:
+      - "5050:5050"
+
+    volumes:
+      - ./models:/app/models:ro 
+
+    environment:
+      - MODEL_PATH=/app/models/cat_dog_model.keras      
