@@ -1,0 +1,32 @@
+services:
+  catdog:
+    image: ghcr.io/richbustamante/catdog:latest
+    container_name: catdog
+    restart: unless-stopped
+    ports:
+      - "${CATDOG_PORT:-8000}:8000"
+    networks:
+      - catdog
+    # Hardening: the app only needs to write uploads, which live in memory
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+      - /app/uploads:size=128m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          memory: ${CATDOG_MEMORY_LIMIT:-512m}
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+networks:
+  catdog:
+    name: catdog
+    driver: bridge

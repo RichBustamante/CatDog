@@ -1,0 +1,18 @@
+# Only pyproject.toml, uv.lock, src/ and models/cat_dog_model.keras are needed
+# (the .onnx model is generated during the build)
+.git
+.gitattributes
+.gitignore
+.venv
+.ruff_cache
+**/__pycache__
+**/*.py[cod]
+dataset/
+uploads/
+models/*.h5
+models/*.onnx
+Dockerfile
+.dockerignore
+compose.yaml
+README.md
+LICENSE

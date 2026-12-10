@@ -205,3 +205,12 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# Ignore all test data to not inflate repo
+dataset/
+
+# Ignore uploaded images
+/uploads/
+
+# ONNX model is generated from the .keras model (uv run export-onnx)
+models/*.onnx

@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% set is_dog = label == "Dog" %}
+{% set confidence = dog_conf if is_dog else cat_conf %}
+
+{% block title %}It's a {{ label | lower }}! &middot; CatDog{% endblock %}
+
+{% block styles %}
+        .photo {
+            position: relative;
+            border-radius: 14px;
+            overflow: hidden;
+            background: var(--bg-accent);
+            margin-bottom: 22px;
+        }
+        .photo img {
+            display: block;
+            width: 100%; max-height: 380px;
+            object-fit: contain;
+        }
+        .photo-gone {
+            display: none;
+            padding: 48px 16px;
+            text-align: center;
+            color: var(--muted);
+        }
+        .photo.missing img { display: none; }
+        .photo.missing .photo-gone { display: block; }
+
+        .verdict { text-align: center; margin-bottom: 22px; }
+        .verdict-emoji { font-size: 64px; line-height: 1; }
+        .verdict h1 { margin: 10px 0 4px; }
+        .verdict p { margin: 0; color: var(--muted); font-size: 17px; }
+        .verdict.dog h1 { color: var(--dog); }
+        .verdict.cat h1 { color: var(--cat); }
+
+        .scores { display: grid; gap: 14px; margin-bottom: 24px; }
+        .score-head {
+            display: flex; justify-content: space-between; align-items: baseline;
+            font-weight: 600; margin-bottom: 6px;
+        }
+        .score-head .pct { font-variant-numeric: tabular-nums; }
+        .score:not(.winner) .score-head { color: var(--muted); font-weight: 500; }
+        .bar {
+            height: 14px;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .bar span {
+            display: block; height: 100%;
+            border-radius: inherit;
+            width: 0;
+            animation: grow 0.9s ease-out 0.2s forwards;
+        }
+        @keyframes grow { to { width: var(--w); } }
+        .score.dog .bar { background: var(--dog-soft); }
+        .score.dog .bar span { background: var(--dog); }
+        .score.cat .bar { background: var(--cat-soft); }
+        .score.cat .bar span { background: var(--cat); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bar span { animation: none; }
+            .bar span { width: var(--w); }
+        }
+{% endblock %}
+
+{% block content %}
+    <section class="card">
+        <div class="photo" id="photo">
+            <img src="{{ url_for('uploaded_image', name=filename) }}" alt="The photo you uploaded"
+                 onerror="document.getElementById('photo').classList.add('missing')">
+            <div class="photo-gone">🔒 This photo has already been deleted.</div>
+        </div>
+
+        <div class="verdict {{ 'dog' if is_dog else 'cat' }}">
+            <div class="verdict-emoji" aria-hidden="true">{{ "🐶" if is_dog else "🐱" }}</div>
+            <h1>It's a {{ label | lower }}!</h1>
+            <p>
+                {% if confidence >= 90 %}
+                    We're {{ confidence }}% sure. No doubt about it.
+                {% elif confidence >= 70 %}
+                    We're {{ confidence }}% sure.
+                {% else %}
+                    Only {{ confidence }}% sure. This one was a close call!
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="scores">
+            {% for name, emoji, pct in [("Dog", "🐶", dog_conf), ("Cat", "🐱", cat_conf)] %}
+            <div class="score {{ name | lower }} {{ 'winner' if name == label }}">
+                <div class="score-head">
+                    <span><span aria-hidden="true">{{ emoji }}</span> {{ name }}</span>
+                    <span class="pct">{{ pct }}%</span>
+                </div>
+                <div class="bar" role="progressbar" aria-label="{{ name }} confidence"
+                     aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ pct }}">
+                    <span style="--w: {{ pct }}%"></span>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <a class="btn" href="{{ url_for('index') }}">📸 Try another photo</a>
+    </section>
+
+    <p class="footnote">🔒 Your photo is deleted from our server once it's shown here.</p>
+{% endblock %}
