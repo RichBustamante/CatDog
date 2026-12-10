@@ -6,7 +6,7 @@
 <body>
     <h1>Prediction Result</h1>
 
-    <img src="{{ url_for('static', filename='uploads/' + filename) }}" width="300">
+    <img src="{{ url_for('uploaded_image', name=filename) }}" width="300">
     
     <h2>Prediction: {{ label }}</h2>
     <p>Dog Confidence: {{ dog_conf }}%</p>

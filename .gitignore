@@ -210,4 +210,4 @@ __marimo__/
 dataset/
 
 # Ignore uploaded images
-src/scripts/static/
+/uploads/
