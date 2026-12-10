@@ -4,10 +4,9 @@ import re
 import time
 import uuid
 import numpy as np
-import tensorflow as tf
+import onnxruntime as ort
 from flask import Flask, Response, abort, render_template, request
 from PIL import Image
-from tensorflow.keras.preprocessing import image
 from werkzeug.exceptions import RequestEntityTooLarge
 
 from catdog.constants import *
@@ -16,8 +15,12 @@ app = Flask(__name__)
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_BYTES
 
-# Load model once at startup
-model = tf.keras.models.load_model(MODEL_PATH)
+# Load model once at startup. The service uses the ONNX export of the Keras
+# model (see export_onnx.py) because TensorFlow needs AVX, which many NAS CPUs lack.
+if not ONNX_MODEL_PATH.exists():
+    raise SystemExit(f"{ONNX_MODEL_PATH} not found. Create it with: uv run export-onnx")
+session = ort.InferenceSession(str(ONNX_MODEL_PATH), providers=["CPUExecutionProvider"])
+input_name = session.get_inputs()[0].name
 
 # Ensure upload folder exists
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -73,12 +76,15 @@ def purge_stale_uploads():
 # Prediction Function
 # -----------------------
 def predict_image(img_path: str):
-    img = image.load_img(img_path, target_size=IMG_SIZE)
-    img_array = image.img_to_array(img)
+    # Same preprocessing as keras.utils.load_img/img_to_array used in training:
+    # RGB, nearest-neighbour resize (PIL takes width, height), float32 scaled to 0-1
+    with Image.open(img_path) as img:
+        img = img.convert("RGB").resize((IMG_SIZE[1], IMG_SIZE[0]), Image.Resampling.NEAREST)
+        img_array = np.asarray(img, dtype=np.float32)
     img_array = img_array / 255.0
     img_array = np.expand_dims(img_array, axis=0)
 
-    prediction = model.predict(img_array)[0][0]
+    prediction = session.run(None, {input_name: img_array})[0][0][0]
 
     dog_confidence = float(prediction * 100)
     cat_confidence = float((1 - prediction) * 100)
@@ -94,12 +100,19 @@ def predict_image(img_path: str):
 # -----------------------
 # Routes
 # -----------------------
+@app.context_processor
+def upload_limits():
+    """Upload rules shown on the page and checked in the browser before submitting."""
+    return {
+        "allowed_extensions": ALLOWED_EXTENSIONS_TEXT,
+        "accept_extensions": ",".join(f".{ext}" for ext in ALLOWED_IMAGE_FORMATS),
+        "max_upload_bytes": MAX_UPLOAD_BYTES,
+        "max_upload_mb": MAX_UPLOAD_BYTES // (1024 * 1024),
+    }
+
+
 def render_upload_error(message: str, status: int = 400):
-    return render_template(
-        "index.html",
-        error=message,
-        allowed_extensions=ALLOWED_EXTENSIONS_TEXT,
-    ), status
+    return render_template("index.html", error=message), status
 
 
 @app.errorhandler(RequestEntityTooLarge)
@@ -110,7 +123,7 @@ def upload_too_large(_error):
 
 @app.route("/", methods=["GET"])
 def index():
-    return render_template("index.html", allowed_extensions=ALLOWED_EXTENSIONS_TEXT)
+    return render_template("index.html")
 
 
 @app.route("/predict", methods=["POST"])

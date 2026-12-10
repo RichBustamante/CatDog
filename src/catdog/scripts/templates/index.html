@@ -1,21 +1,218 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Cat vs Dog Classifier</title>
-</head>
-<body>
-    <h1>Upload an Image</h1>
+{% extends "base.html" %}
 
-    {% if error %}
-    <p style="color: #b00020;">{{ error }}</p>
-    {% endif %}
+{% block styles %}
+        .dropzone {
+            position: relative;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 6px;
+            min-height: 240px;
+            padding: 24px;
+            border: 2px dashed var(--border);
+            border-radius: 16px;
+            background: var(--bg);
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+            margin-bottom: 18px;
+            overflow: hidden;
+        }
+        .dropzone:hover, .dropzone.dragging { border-color: var(--dog); background: var(--dog-soft); }
+        .dropzone.dragging { transform: scale(1.01); }
+        .dropzone input {
+            position: absolute; inset: 0; opacity: 0; cursor: pointer;
+        }
+        .dz-icon { font-size: 44px; line-height: 1; margin-bottom: 4px; }
+        .dz-title { font-weight: 650; font-size: 18px; }
+        .dz-sub { color: var(--muted); }
+        .dz-sub u { color: var(--dog); text-underline-offset: 3px; }
+        .dz-hint { color: var(--muted); font-size: 13px; margin-top: 8px; }
 
-    <form action="/predict" method="post" enctype="multipart/form-data">
-        <input type="file" name="image" accept=".jpg,.jpeg,.png,.bmp,image/jpeg,image/png,image/bmp" required>
-        <br>
-        <small>Supported types: {{ allowed_extensions }}</small>
-        <br><br>
-        <button type="submit">Predict</button>
-    </form>
-</body>
-</html>
+        .preview { display: none; width: 100%; }
+        .dropzone.has-file { border-style: solid; border-color: var(--border); padding: 12px; }
+        .dropzone.has-file .dz-empty { display: none; }
+        .dropzone.has-file .preview { display: block; }
+        .preview img {
+            display: block;
+            width: 100%; max-height: 320px;
+            object-fit: contain;
+            border-radius: 12px;
+            background: var(--bg-accent);
+        }
+        .preview-meta {
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+            margin-top: 10px; font-size: 14px; color: var(--muted);
+        }
+        .preview-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+        .preview-change { color: var(--dog); font-weight: 600; white-space: nowrap; }
+
+        .spinner {
+            width: 18px; height: 18px;
+            border: 3px solid rgba(255, 255, 255, 0.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+        .btn.loading .spinner { display: inline-block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .steps {
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px;
+            margin-top: 22px;
+        }
+        .step { text-align: center; font-size: 14px; color: var(--muted); }
+        .step b { display: block; font-size: 24px; margin-bottom: 2px; }
+{% endblock %}
+
+{% block content %}
+    <header class="hero">
+        <div class="hero-emoji" aria-hidden="true">🐱<span class="vs">VS</span>🐶</div>
+        <h1>CatDog</h1>
+        <p class="subtitle">Cat or dog? Drop in a photo and our neural network will tell you in about a second.</p>
+    </header>
+
+    <section class="card">
+        <div class="alert" id="error" role="alert" {% if not error %}hidden{% endif %}>
+            <span aria-hidden="true">⚠️</span>
+            <span id="error-text">{{ error }}</span>
+        </div>
+
+        <form id="upload-form" action="{{ url_for('predict') }}" method="post" enctype="multipart/form-data">
+            <label class="dropzone" id="dropzone">
+                <input type="file" name="image" id="image" accept="{{ accept_extensions }}" required
+                       aria-describedby="file-hint">
+                <div class="dz-empty">
+                    <div class="dz-icon" aria-hidden="true">📸</div>
+                    <div class="dz-title">Drag &amp; drop a photo here</div>
+                    <div class="dz-sub">or <u>browse your files</u>, or paste an image</div>
+                    <div class="dz-hint" id="file-hint">{{ allowed_extensions }} &middot; up to {{ max_upload_mb }} MB</div>
+                </div>
+                <div class="preview" aria-live="polite">
+                    <img id="preview-img" alt="Preview of the photo you chose">
+                    <div class="preview-meta">
+                        <span class="preview-name" id="preview-name"></span>
+                        <span class="preview-change">Change photo</span>
+                    </div>
+                </div>
+            </label>
+
+            <button type="submit" class="btn" id="submit" disabled>
+                <span class="spinner" aria-hidden="true"></span>
+                <span id="submit-text">Choose a photo to start</span>
+            </button>
+        </form>
+
+        <div class="steps" aria-hidden="true">
+            <div class="step"><b>📤</b>Upload a photo</div>
+            <div class="step"><b>🧠</b>The model takes a look</div>
+            <div class="step"><b>🎉</b>Cat or dog, revealed</div>
+        </div>
+    </section>
+
+    <p class="footnote">🔒 Your photo is deleted as soon as you've seen your result.</p>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        (function () {
+            const MAX_BYTES = {{ max_upload_bytes }};
+            const ALLOWED = "{{ accept_extensions }}".split(",");
+
+            const form = document.getElementById("upload-form");
+            const input = document.getElementById("image");
+            const dropzone = document.getElementById("dropzone");
+            const previewImg = document.getElementById("preview-img");
+            const previewName = document.getElementById("preview-name");
+            const submit = document.getElementById("submit");
+            const submitText = document.getElementById("submit-text");
+            const errorBox = document.getElementById("error");
+            const errorText = document.getElementById("error-text");
+            let previewUrl = null;
+
+            function showError(message) {
+                errorText.textContent = message;
+                errorBox.hidden = !message;
+            }
+
+            function reset() {
+                input.value = "";
+                dropzone.classList.remove("has-file");
+                submit.disabled = true;
+                submitText.textContent = "Choose a photo to start";
+            }
+
+            // Quick checks so users get instant feedback; the server checks again.
+            function validate(file) {
+                const ext = "." + (file.name.split(".").pop() || "").toLowerCase();
+                if (!file.name.includes(".") || !ALLOWED.includes(ext)) {
+                    return "That file type isn't supported. Please use {{ allowed_extensions }}.";
+                }
+                if (file.size > MAX_BYTES) {
+                    return "That photo is too large. The limit is {{ max_upload_mb }} MB.";
+                }
+                return "";
+            }
+
+            function useFile(file) {
+                const problem = validate(file);
+                showError(problem);
+                if (problem) { reset(); return; }
+
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                previewUrl = URL.createObjectURL(file);
+                previewImg.src = previewUrl;
+                previewName.textContent = file.name;
+                dropzone.classList.add("has-file");
+                submit.disabled = false;
+                submitText.textContent = "Cat or dog? Find out →";
+            }
+
+            function setFiles(files) {
+                if (!files || !files.length) return;
+                const transfer = new DataTransfer();
+                transfer.items.add(files[0]);
+                input.files = transfer.files;
+                useFile(files[0]);
+            }
+
+            input.addEventListener("change", () => {
+                if (input.files.length) useFile(input.files[0]);
+            });
+
+            ["dragenter", "dragover"].forEach((type) =>
+                dropzone.addEventListener(type, (e) => {
+                    e.preventDefault();
+                    dropzone.classList.add("dragging");
+                })
+            );
+            ["dragleave", "dragend", "drop"].forEach((type) =>
+                dropzone.addEventListener(type, () => dropzone.classList.remove("dragging"))
+            );
+            dropzone.addEventListener("drop", (e) => {
+                e.preventDefault();
+                setFiles(e.dataTransfer.files);
+            });
+
+            document.addEventListener("paste", (e) => {
+                const files = [...(e.clipboardData?.files || [])];
+                if (!files.length) return;
+                const file = files[0];
+                // Pasted screenshots usually arrive as "image.png"
+                setFiles([file.name ? file : new File([file], "pasted.png", { type: file.type })]);
+            });
+
+            form.addEventListener("submit", (e) => {
+                if (submit.disabled) { e.preventDefault(); return; }
+                submit.disabled = true;
+                submit.classList.add("loading");
+                submitText.textContent = "Sniffing out the answer…";
+            });
+
+            // If the user comes back with the browser's Back button, re-enable the form
+            window.addEventListener("pageshow", () => {
+                submit.classList.remove("loading");
+                if (input.files.length) useFile(input.files[0]); else reset();
+            });
+        })();
+    </script>
+{% endblock %}

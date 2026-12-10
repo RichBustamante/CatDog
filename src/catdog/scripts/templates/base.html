@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}CatDog{% endblock %}</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐾</text></svg>">
+    <style>
+        :root {
+            --bg: #fdf6ec;
+            --bg-accent: #fbe9d0;
+            --card: #ffffff;
+            --text: #2b2118;
+            --muted: #7a6a5c;
+            --border: #eadccb;
+            --cat: #f08c2e;
+            --cat-soft: #fde3c8;
+            --dog: #3f7fd9;
+            --dog-soft: #d8e6fa;
+            --error: #c0392b;
+            --error-soft: #fde4e1;
+            --radius: 20px;
+            --shadow: 0 10px 30px rgba(84, 52, 20, 0.10), 0 2px 6px rgba(84, 52, 20, 0.06);
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #1b1612;
+                --bg-accent: #2a211a;
+                --card: #251e18;
+                --text: #f5ece2;
+                --muted: #b5a493;
+                --border: #3d3228;
+                --cat-soft: #4a3220;
+                --dog-soft: #22344f;
+                --error: #ff8a7a;
+                --error-soft: #4a2420;
+                --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+            }
+        }
+
+        * { box-sizing: border-box; }
+        html, body { margin: 0; }
+        body {
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            color: var(--text);
+            background:
+                radial-gradient(circle at 10% 10%, var(--bg-accent) 0, transparent 40%),
+                radial-gradient(circle at 90% 90%, var(--bg-accent) 0, transparent 40%),
+                var(--bg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 48px 20px 32px;
+            line-height: 1.5;
+        }
+        main { width: 100%; max-width: 520px; }
+
+        .hero { text-align: center; margin-bottom: 28px; }
+        .hero-emoji { font-size: 56px; line-height: 1; user-select: none; }
+        .hero-emoji .vs {
+            font-size: 18px; font-weight: 700; color: var(--muted);
+            vertical-align: middle; margin: 0 10px; letter-spacing: 0.08em;
+        }
+        h1 { font-size: clamp(30px, 6vw, 40px); margin: 14px 0 6px; letter-spacing: -0.02em; }
+        .subtitle { color: var(--muted); margin: 0; font-size: 17px; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 24px;
+        }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+            width: 100%;
+            padding: 15px 20px;
+            border: 0;
+            border-radius: 14px;
+            font: inherit; font-size: 17px; font-weight: 650;
+            color: #fff;
+            background: linear-gradient(135deg, var(--cat), var(--dog));
+            cursor: pointer;
+            text-decoration: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+            box-shadow: 0 6px 18px rgba(63, 127, 217, 0.25);
+        }
+        .btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(63, 127, 217, 0.32); }
+        .btn:active:not(:disabled) { transform: translateY(0); }
+        .btn:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; box-shadow: none; }
+        .btn:focus-visible, .dropzone:focus-within { outline: 3px solid var(--dog); outline-offset: 3px; }
+
+        .alert {
+            display: flex; gap: 10px; align-items: flex-start;
+            background: var(--error-soft);
+            color: var(--error);
+            border-radius: 14px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-weight: 550;
+        }
+        .alert[hidden] { display: none; }
+
+        .footnote {
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+            margin-top: 20px;
+        }
+
+        {% block styles %}{% endblock %}
+    </style>
+</head>
+<body>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

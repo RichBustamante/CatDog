@@ -22,3 +22,5 @@ IMG_SIZE = (224, 224)
 BATCH_SIZE = 32
 EPOCHS = 10
 MODEL_PATH = ROOT_DIR / 'models' / "cat_dog_model.keras"
+# Generated from MODEL_PATH by `uv run export-onnx`; used by the web service
+ONNX_MODEL_PATH = ROOT_DIR / 'models' / "cat_dog_model.onnx"

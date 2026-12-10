@@ -19,7 +19,7 @@ services:
     deploy:
       resources:
         limits:
-          memory: ${CATDOG_MEMORY_LIMIT:-2g}
+          memory: ${CATDOG_MEMORY_LIMIT:-512m}
     logging:
       driver: json-file
       options:
