@@ -1,6 +1,16 @@
-__pycache__
-*.pyc
+# Only pyproject.toml, uv.lock, src/ and models/cat_dog_model.keras are needed
 .git
-models/
-**/*.h5
-**/*.keras
+.gitattributes
+.gitignore
+.venv
+.ruff_cache
+**/__pycache__
+**/*.py[cod]
+dataset/
+uploads/
+models/*.h5
+Dockerfile
+.dockerignore
+compose.yaml
+README.md
+LICENSE
