@@ -211,3 +211,6 @@ dataset/
 
 # Ignore uploaded images
 /uploads/
+
+# ONNX model is generated from the .keras model (uv run export-onnx)
+models/*.onnx
